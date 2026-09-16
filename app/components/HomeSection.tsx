@@ -207,14 +207,17 @@ export function HeroSection({ onOpenQuiz }: HeroSectionProps) {
     <section id="top" className="relative min-h-[100svh] w-full overflow-hidden flex items-center justify-center pt-20 bg-stone-100 dark:bg-neutral-950 transition-colors duration-500">
       {/* Background Image fills full width edge-to-edge */}
       <div className="absolute inset-0 z-0 overflow-hidden">
-        <img
-          src="/images/hero/hero-perfume.jpg"
-          className="hero-image-motion w-full h-full object-cover object-center scale-105 transform-gpu transition-all duration-700 opacity-75 dark:opacity-75 filter brightness-[1.01] contrast-[1.06] dark:brightness-[0.72] dark:contrast-[1.15]"
-          alt="Botol parfum artisanal mewah TWINCE Extrait De Parfum"
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-        />
+        <picture>
+          <source srcSet="/images/hero/hero-perfume.webp" type="image/webp" />
+          <img
+            src="/images/hero/hero-perfume.jpg"
+            className="hero-image-motion w-full h-full object-cover object-center scale-105 transform-gpu transition-all duration-700 opacity-75 dark:opacity-75 filter brightness-[1.01] contrast-[1.06] dark:brightness-[0.72] dark:contrast-[1.15]"
+            alt="Botol parfum artisanal mewah TWINCE Extrait De Parfum"
+            loading="eager"
+            decoding="async"
+            fetchPriority="high"
+          />
+        </picture>
         <div className="absolute inset-0 bg-gradient-to-b from-stone-100/55 via-stone-50/25 to-stone-100/85 dark:from-neutral-950/65 dark:via-neutral-950/30 dark:to-neutral-950/85 pointer-events-none transition-colors duration-500" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(255,255,255,0.35)_0%,_rgba(250,250,249,0.1)_60%,_transparent_100%)] dark:bg-[radial-gradient(ellipse_at_center,_rgba(0,0,0,0.35)_0%,_rgba(10,10,10,0.1)_60%,_transparent_100%)] pointer-events-none" />
       </div>

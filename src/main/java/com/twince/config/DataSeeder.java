@@ -51,7 +51,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Florentine Iris, French Violet",
                         "Australian Sandalwood, Cedarwood, Warm Amber",
                         "Aroma kehangatan kayu cendana Australia berpadu rempah kapulaga aromatik dan sentuhan mewah bedak iris.",
-                        "/images/products/velvet-santal.jpg"
+                        "/images/products/velvet-santal.webp"
                 ),
                 new SeedItem(
                         "Oud Nocturne",
@@ -64,7 +64,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Smoky Agarwood, Tuscan Leather",
                         "Natural Ambergris, Dark Labdanum",
                         "Intensitas misterius gaharu berasap yang dibalut kulit Italia dan keanggunan abadi ambergris.",
-                        "/images/products/oud-nocturne.jpg"
+                        "/images/products/oud-nocturne.webp"
                 ),
                 new SeedItem(
                         "Rose Imperiale",
@@ -77,7 +77,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Damask Rose, Taif Rose Petals",
                         "Cashmeran, Warm Amber, White Musk",
                         "Mahakarya floral yang megah dari mawar Damask segar dengan sengatan pedas merica merah muda dan kelembutan cashmeran.",
-                        "/images/products/rose-imperiale.jpg"
+                        "/images/products/rose-imperiale.webp"
                 ),
                 new SeedItem(
                         "Citrus Bergamota",
@@ -90,7 +90,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Tunisian Neroli, Orange Blossom",
                         "Haitian Vetiver, White Cedar",
                         "Sensasi ledakan kesegaran citrus Mediterania yang membangkitkan energi murni, dihiasi kelopak neroli dan vetiver basah.",
-                        "/images/products/citrus-bergamota.jpg"
+                        "/images/products/citrus-bergamota.webp"
                 ),
                 new SeedItem(
                         "Vanilla Bourbon Absolu",
@@ -103,7 +103,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Madagascar Vanilla Bourbon, Benzoin",
                         "Roasted Tonka Bean, Caramelized Amber",
                         "Kelembutan gourmand adiktif dari ekstrak vanila hitam Madagaskar, diperkaya aged rum dan kacang tonka panggang.",
-                        "/images/products/vanilla-bourbon.jpg"
+                        "/images/products/vanilla-bourbon.webp"
                 ),
                 new SeedItem(
                         "Marine Sauvage",
@@ -116,7 +116,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Mineral Sage, Crisp Juniper",
                         "Weathered Driftwood, Sun-bleached Cedar",
                         "Embusan angin laut liar beraroma garam samudra dan sage mineral yang menyelimuti kayu apung pesisir pantai karang.",
-                        "/images/products/marine-sauvage.jpg"
+                        "/images/products/marine-sauvage.webp"
                 ),
                 new SeedItem(
                         "Matcha Euphoria",
@@ -129,7 +129,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Green Fig Leaf, White Tea",
                         "Clean White Musk, Cedar Leaves",
                         "Ketenangan meditatif dari serbuk matcha seremonial Jepang, daun ara hijau yang segar, dan selimut white musk yang bersih.",
-                        "/images/products/matcha-euphoria.jpg"
+                        "/images/products/matcha-euphoria.webp"
                 ),
                 new SeedItem(
                         "Tobacco Cuir",
@@ -142,7 +142,7 @@ public class DataSeeder implements CommandLineRunner {
                         "Bitter Cacao, Tonka Accord",
                         "Aged Leather, Smoky Woods",
                         "Pesona wibawa karismatik dari tembakau Virginia kering yang dicelupkan madu hangat, cokelat hitam pahit, dan kulit antik.",
-                        "/images/products/tobacco-cuir.jpg"
+                        "/images/products/tobacco-cuir.webp"
                 )
         );
 
