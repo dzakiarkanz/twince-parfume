@@ -20,6 +20,9 @@ import type { Product } from './types/product';
 import { PRODUCTS } from './data/products';
 import ScentFinderModal from './components/ScentFinderModal';
 import AiSommelierModal from './components/AiSommelierModal';
+import SearchModal from './components/SearchModal';
+import ProductDetailModal from './components/ProductDetailModal';
+import OrderTrackingModal from './components/OrderTrackingModal';
 
 type AnalyticsEventName =
   | 'search_click'
@@ -138,11 +141,15 @@ function mapBackendProduct(item: BackendProduct, fallbackList: Product[]): Produ
   }
 
   const notes = [item.topNotes, item.heartNotes, item.baseNotes].filter(Boolean).join(', ') || fallback?.notes || '';
-  const image: string = (item.imageUrl && (item.imageUrl.startsWith('http://') || item.imageUrl.startsWith('https://')))
-    ? item.imageUrl
-    : (item.image && (item.image.startsWith('http://') || item.image.startsWith('https://')))
-    ? item.image
-    : (fallback?.imageUrl || fallback?.image || fallbackList[0]?.imageUrl || '');
+  
+  // Prioritize curated bespoke TWINCE assets; reject legacy external placeholder URLs
+  const isLegacyPlaceholder = (url?: string) => !url || url.includes('images.unsplash.com');
+  let image = fallback?.imageUrl || fallback?.image || '';
+  if (item.imageUrl && !isLegacyPlaceholder(item.imageUrl)) {
+    image = item.imageUrl;
+  } else if (item.image && !isLegacyPlaceholder(item.image)) {
+    image = item.image;
+  }
 
   return {
     ...fallback,
@@ -176,8 +183,19 @@ export default function Page() {
   const [isLoadingProducts, setIsLoadingProducts] = useState(true);
   const [quizAnswers, setQuizAnswers] = useState(QUIZ_DEFAULT);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState('Semua');
   const [waNumber, setWaNumber] = useState('6282123354047');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isTrackingOpen, setIsTrackingOpen] = useState(false);
+  const [trackingOrderId, setTrackingOrderId] = useState<string | undefined>(undefined);
+
+  const handleOpenDetail = (product: Product) => {
+    setSelectedProduct(product);
+    setIsDetailOpen(true);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -278,11 +296,11 @@ export default function Page() {
     if (!container) return;
 
     const toast = document.createElement('div');
-    toast.className = `flex items-center gap-3 p-4 bg-white border ${type === 'success' ? 'border-black' : 'border-red-500/30'} rounded-2xl shadow-2xl text-black text-sm transition-all duration-300 transform translate-y-5 opacity-0`;
+    toast.className = `flex items-center gap-3 p-4 bg-white/95 dark:bg-neutral-900/95 border ${type === 'success' ? 'border-amber-500/50 dark:border-amber-400/50' : 'border-red-500/40'} rounded-2xl shadow-xl dark:shadow-2xl text-stone-900 dark:text-stone-100 text-sm backdrop-blur-md transition-all duration-300 transform translate-y-5 opacity-0`;
     
     const icon = type === 'success'
-      ? '<i class="fa-solid fa-circle-check text-black"></i>'
-      : '<i class="fa-solid fa-triangle-exclamation text-red-400"></i>';
+      ? '<i class="fa-solid fa-circle-check text-amber-600 dark:text-amber-400"></i>'
+      : '<i class="fa-solid fa-triangle-exclamation text-red-500 dark:text-red-400"></i>';
 
     toast.innerHTML = `
       <div class="flex-shrink-0 text-lg">${icon}</div>
@@ -347,10 +365,19 @@ export default function Page() {
       <NavBar
         cartCount={totalItems}
         onCartClick={() => setIsCartOpen(true)}
-        onSearchClick={() => { showToast('Fitur pencarian eksklusif sedang dikembangkan.', 'info'); trackEvent('search_click'); }}
+        onSearchClick={() => {
+          setIsSearchOpen(true);
+          trackEvent('search_click');
+        }}
         onLoginClick={() => { trackEvent('login_click'); window.location.assign('/login'); }}
+        onMobileMenuToggle={() => setIsMobileMenuOpen((prev) => !prev)}
+        onTrackingClick={() => setIsTrackingOpen(true)}
       />
-      <MobileMenu />
+      <MobileMenu
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+        onTrackingClick={() => setIsTrackingOpen(true)}
+      />
       <HeroSection onOpenQuiz={() => setIsQuizOpen(true)} />
       <PhilosophySection />
       <BusinessAssuranceSection />
@@ -371,6 +398,7 @@ export default function Page() {
           trackEvent('filter_products', { filter, items: filteredItems });
         }} 
         onAddToCart={handleAddToCart}
+        onQuickView={handleOpenDetail}
       />
       
       {/* Kirim State dan fungsi Handler ke dalam komponen QuizSection */}
@@ -398,8 +426,37 @@ export default function Page() {
           handleAddToCart(prod);
         }}
       />
+
+      <SearchModal
+        isOpen={isSearchOpen}
+        products={products}
+        onClose={() => setIsSearchOpen(false)}
+        onSelectProduct={(product) => handleOpenDetail(product)}
+        onAddToCart={handleAddToCart}
+      />
+
+      <ProductDetailModal
+        isOpen={isDetailOpen}
+        product={selectedProduct}
+        onClose={() => setIsDetailOpen(false)}
+        onAddToCart={handleAddToCart}
+      />
       
-      <CartDrawer />
+      <CartDrawer
+        onOpenTracking={(orderId) => {
+          setTrackingOrderId(orderId);
+          setIsTrackingOpen(true);
+        }}
+      />
+
+      <OrderTrackingModal
+        isOpen={isTrackingOpen}
+        initialOrderId={trackingOrderId}
+        onClose={() => {
+          setIsTrackingOpen(false);
+          setTrackingOrderId(undefined);
+        }}
+      />
       
       <FooterSection />
       <AiSommelierModal onNotify={(message) => showToast(message)} />

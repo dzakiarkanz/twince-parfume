@@ -1,17 +1,19 @@
 import { NextResponse } from 'next/server';
 
-const BACKEND_API_URL = process.env.BACKEND_API_URL || 'http://localhost:8080/api/v1';
+const BACKEND_API_URL = process.env.BACKEND_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 type SpringBootOrderItemDto = {
-  productId: string;
+  productId: number | string;
   quantity: number;
 };
 
-type SpringBootOrderDto = {
-  customerName: string;
-  customerPhone: string;
-  shippingAddress: string;
+type SpringBootCheckoutDto = {
   items: SpringBootOrderItemDto[];
+  customerEmail: string;
+  shippingAddress: string;
+  notes?: string;
+  customerName?: string;
+  customerPhone?: string;
 };
 
 export async function POST(request: Request) {
@@ -22,7 +24,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: 'Format JSON request tidak valid.' }, { status: 400 });
   }
 
-  // Normalisasi data dari frontend (mendukung format DTO langsung maupun nested customer)
+  // Normalisasi customerEmail dari payload frontend
+  const customerEmail = (
+    typeof body.customerEmail === 'string' && body.customerEmail.trim()
+      ? body.customerEmail.trim()
+      : body.customer && typeof body.customer === 'object' && 'email' in body.customer
+      ? String((body.customer as Record<string, unknown>).email || '').trim()
+      : 'guest@twince.local'
+  );
+
   const customerName = (
     typeof body.customerName === 'string'
       ? body.customerName
@@ -52,19 +62,14 @@ export async function POST(request: Request) {
     .map((item: unknown) => {
       if (!item || typeof item !== 'object') return null;
       const obj = item as Record<string, unknown>;
-      const productId = typeof obj.productId === 'string' ? obj.productId : typeof obj.id === 'string' ? obj.id : '';
+      const rawId = obj.productId ?? obj.id;
+      const productId = typeof rawId === 'number' ? rawId : typeof rawId === 'string' && /^\d+$/.test(rawId.trim()) ? Number(rawId.trim()) : rawId;
       const quantity = typeof obj.quantity === 'number' && Number.isInteger(obj.quantity) ? obj.quantity : 1;
-      return { productId: productId.trim(), quantity };
+      return { productId: productId as number | string, quantity };
     })
     .filter((item): item is SpringBootOrderItemDto => Boolean(item && item.productId && item.quantity > 0));
 
   // Validasi input sebelum dikirim ke Spring Boot
-  if (!customerName) {
-    return NextResponse.json({ success: false, message: 'Nama pelanggan (customerName) wajib diisi.' }, { status: 400 });
-  }
-  if (!customerPhone) {
-    return NextResponse.json({ success: false, message: 'Nomor telepon (customerPhone) wajib diisi.' }, { status: 400 });
-  }
   if (!shippingAddress) {
     return NextResponse.json({ success: false, message: 'Alamat pengiriman (shippingAddress) wajib diisi.' }, { status: 400 });
   }
@@ -72,15 +77,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: 'Daftar produk pesanan (items) harus memiliki minimal 1 item yang valid.' }, { status: 400 });
   }
 
-  const payload: SpringBootOrderDto = {
-    customerName,
-    customerPhone,
+  const payload: SpringBootCheckoutDto = {
+    items,
+    customerEmail,
     shippingAddress,
-    items
+    notes: typeof body.notes === 'string' ? body.notes : undefined,
+    customerName: customerName || undefined,
+    customerPhone: customerPhone || undefined
   };
 
   try {
-    const backendResponse = await fetch(`${BACKEND_API_URL}/orders`, {
+    const targetUrl = BACKEND_API_URL.endsWith('/orders')
+      ? `${BACKEND_API_URL}/checkout`
+      : `${BACKEND_API_URL}/orders/checkout`;
+
+    const backendResponse = await fetch(targetUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -91,14 +102,20 @@ export async function POST(request: Request) {
     const data = await backendResponse.json().catch(() => null);
 
     if (!backendResponse.ok) {
-      const errorMessage = data?.message || data?.error || 'Gagal membuat pesanan di backend Spring Boot.';
-      return NextResponse.json({ success: false, message: errorMessage }, { status: backendResponse.status });
+      console.error('[Next.js /api/orders Proxy] Backend returned error:', {
+        status: backendResponse.status,
+        statusText: backendResponse.statusText,
+        data,
+        targetUrl
+      });
+      const errorMessage = data?.message || data?.error || `Gagal membuat pesanan di backend Spring Boot (HTTP ${backendResponse.status}).`;
+      return NextResponse.json({ success: false, message: errorMessage, data }, { status: backendResponse.status });
     }
 
     return NextResponse.json(
       {
         success: true,
-        orderId: data?.orderNumber || data?.id,
+        orderId: data?.id || data?.orderNumber,
         order: data,
         message: 'Pesanan berhasil dibuat'
       },

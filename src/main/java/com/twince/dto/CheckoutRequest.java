@@ -9,6 +9,7 @@ public record CheckoutRequest(
     @Valid
     List<OrderItemRequest> items,
 
+    String customerEmail,
     String shippingAddress,
     String notes
 ) {}

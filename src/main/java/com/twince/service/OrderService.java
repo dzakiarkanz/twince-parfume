@@ -5,6 +5,7 @@ import com.twince.domain.Order;
 import com.twince.domain.OrderItem;
 import com.twince.domain.OrderStatus;
 import com.twince.domain.Product;
+import com.twince.domain.Role;
 import com.twince.domain.User;
 import com.twince.dto.CheckoutRequest;
 import com.twince.dto.OrderItemRequest;
@@ -38,9 +39,14 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Checkout items cannot be empty");
         }
 
-        // 1. Ambil entity User berdasarkan userEmail
+        // 1. Ambil entity User berdasarkan userEmail atau buat fallback GUEST_USER jika belum ada
         User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found with email: " + userEmail));
+                .orElseGet(() -> userRepository.save(User.builder()
+                        .email(userEmail)
+                        .password("NO_PASSWORD_GUEST")
+                        .fullName("GUEST_USER".equalsIgnoreCase(userEmail) || userEmail.contains("guest") ? "Guest Customer" : userEmail)
+                        .role(Role.ROLE_CUSTOMER)
+                        .build()));
 
         // 2. Inisialisasi Order baru
         Order order = Order.builder()
@@ -62,8 +68,16 @@ public class OrderService {
 
             // Panggil method inventoryRepository.findByProductIdWithPessimisticLock
             Inventory inventory = inventoryRepository.findByProductIdWithPessimisticLock(productId)
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Inventory not found for product ID: " + productId));
+                    .orElseGet(() -> {
+                        Product p = productRepository.findById(productId)
+                                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found: " + productId));
+                        int initialStock = p.getStockQuantity() != null ? p.getStockQuantity() : 10;
+                        Inventory newInv = Inventory.builder()
+                                .product(p)
+                                .stock(initialStock)
+                                .build();
+                        return inventoryRepository.save(newInv);
+                    });
 
             // Validasi ketersediaan stok
             if (inventory.getStock() == null || inventory.getStock() < requestedQty) {
@@ -83,6 +97,10 @@ public class OrderService {
                 product = productRepository.findById(productId)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found: " + productId));
             }
+
+            // Sinkronkan juga ke Product.stockQuantity
+            product.setStockQuantity(inventory.getStock());
+            productRepository.save(product);
 
             BigDecimal priceAtOrder = product.getPrice();
             BigDecimal itemTotal = priceAtOrder.multiply(BigDecimal.valueOf(requestedQty));
@@ -108,4 +126,3 @@ public class OrderService {
         return OrderResponse.fromEntity(savedOrder);
     }
 }
-

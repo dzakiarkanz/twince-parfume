@@ -1,8 +1,5 @@
-import type { Metadata } from 'next';
-// @ts-ignore - global CSS typings
-import '../style.css';
-// @ts-ignore - global CSS typings
 import './globals.css';
+import type { Metadata } from 'next';
 import { CartProvider } from './context/CartContext';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -45,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id" className="scroll-smooth" suppressHydrationWarning>
+    <html lang="id" className="min-h-screen antialiased scroll-smooth transition-colors duration-300" suppressHydrationWarning>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -67,8 +64,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 try {
                   var saved = localStorage.getItem('theme');
                   var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                  var next = saved || (prefersDark ? 'dark' : 'light');
-                  document.documentElement.setAttribute('data-theme', next);
+                  var mode = saved ? saved : (prefersDark ? 'dark' : 'light');
+                  document.documentElement.setAttribute('data-theme', mode);
+                  if (mode === 'dark') {
+                    document.documentElement.classList.add('dark');
+                  } else {
+                    document.documentElement.classList.remove('dark');
+                  }
                 } catch (error) {}
               })();
             `
@@ -105,7 +107,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body
         data-wa-number="6282123354047"
-        className="bg-white text-black font-sans overflow-x-hidden antialiased"
+        className="min-h-screen bg-stone-50 dark:bg-neutral-950 text-stone-900 dark:text-stone-100 antialiased font-sans transition-colors duration-300"
       >
         <CartProvider>{children}</CartProvider>
       </body>

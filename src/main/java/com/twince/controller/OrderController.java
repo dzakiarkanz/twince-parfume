@@ -14,43 +14,45 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController("orderControllerV2")
-@RequestMapping("/api/orders")
+@RequestMapping({"/api/orders", "/api/v1/orders"})
 @RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
 
-    @PostMapping("/checkout")
+    @PostMapping({"/checkout", ""})
     public ResponseEntity<OrderResponse> checkout(
             @Valid @RequestBody CheckoutRequest request,
             Authentication authentication
     ) {
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User must be authenticated to checkout");
+        String userEmail = null;
+
+        if (authentication != null && authentication.isAuthenticated() && !"anonymousUser".equals(authentication.getPrincipal())) {
+            Object principal = authentication.getPrincipal();
+
+            if (principal instanceof User user) {
+                userEmail = user.getEmail();
+            } else if (principal instanceof UserDetails userDetails) {
+                userEmail = userDetails.getUsername();
+            } else if (principal instanceof String emailStr) {
+                userEmail = emailStr;
+            } else {
+                userEmail = authentication.getName();
+            }
         }
 
-        String userEmail;
-        Object principal = authentication.getPrincipal();
-
-        if (principal instanceof User user) {
-            userEmail = user.getEmail();
-        } else if (principal instanceof UserDetails userDetails) {
-            userEmail = userDetails.getUsername();
-        } else if (principal instanceof String emailStr) {
-            userEmail = emailStr;
-        } else {
-            userEmail = authentication.getName();
-        }
-
-        if (userEmail == null || userEmail.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid user authentication identity");
+        // Fallback jika user belum login / tidak ada token JWT
+        if (userEmail == null || userEmail.isBlank() || "anonymousUser".equalsIgnoreCase(userEmail)) {
+            if (request.customerEmail() != null && !request.customerEmail().isBlank()) {
+                userEmail = request.customerEmail().trim();
+            } else {
+                userEmail = "guest@twince.local";
+            }
         }
 
         OrderResponse response = orderService.processCheckout(userEmail, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
-

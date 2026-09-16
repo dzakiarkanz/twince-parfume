@@ -9,6 +9,7 @@ export interface OrderItemRequest {
 
 export interface CheckoutData {
   items: OrderItemRequest[];
+  customerEmail?: string;
   shippingAddress: string;
   notes?: string;
 }
