@@ -327,3 +327,7 @@ Dibuat dengan ☕ & 🌿 oleh **[dzakiarkanz](https://github.com/dzakiarkanz)**
 *"Aroma yang tepat bukan ditemukan — ia dirasakan."*
 
 </div>
+
+
+## Password database
+Set variabel environment `DB_PASSWORD` sebelum menjalankan backend.
