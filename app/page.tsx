@@ -16,6 +16,7 @@ import {
 } from './components/HomeSection';
 import CartDrawer from './components/CartDrawer';
 import { useCart } from './context/CartContext';
+import { API_BASE_URL } from './lib/api';
 import type { Product } from './types/product';
 import { PRODUCTS } from './data/products';
 import ScentFinderModal from './components/ScentFinderModal';
@@ -201,10 +202,7 @@ export default function Page() {
     let isMounted = true;
     async function loadDynamicProducts() {
       try {
-        let response = await fetch('http://localhost:8080/api/products');
-        if (!response.ok) {
-          response = await fetch('http://localhost:8080/api/v1/products');
-        }
+        const response = await fetch(`${API_BASE_URL}/products`);
         if (!response.ok) {
           throw new Error(`Status ${response.status}`);
         }
@@ -245,7 +243,7 @@ export default function Page() {
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.16, rootMargin: '0px 0px -50px 0px' });
+    }, { threshold: 0, rootMargin: '0px 0px -50px 0px' });
 
     document.querySelectorAll('section, footer').forEach((element, index) => {
       const target = element as HTMLElement;

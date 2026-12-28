@@ -123,25 +123,7 @@ export default function OrderTrackingModal({
       return;
     }
 
-    // If matches standard generated ORD format, generate dynamic confirmed order view
-    if (query.startsWith('ORD-') || /^\d{6,}$/.test(query)) {
-      const formattedId = query.startsWith('ORD-') ? query : `ORD-${query}`;
-      const simulatedOrder: TrackedOrder = {
-        orderId: formattedId,
-        customerName: 'Pelanggan TWINCE',
-        items: [{ name: 'Extrait de Parfum Koleksi Signature', quantity: 1, price: 1450000 }],
-        totalPrice: 1450000,
-        paymentMethod: 'QRIS / Transfer Terverifikasi',
-        status: 'PROCESSING',
-        trackingNumber: `TW-EXP-${Math.floor(100000000 + Math.random() * 900000000)}`,
-        courier: 'JNE Express (Dalam Proses Quality Check & Wax Seal)',
-        createdAt: 'Hari ini (Waktu Pemesanan)',
-        shippingAddress: 'Alamat Pengiriman Terdaftar'
-      };
-      setTrackedOrder(simulatedOrder);
-      return;
-    }
-
+    setTrackedOrder(null);
     setErrorMsg('Nomor pesanan tidak ditemukan. Mohon periksa kembali nomor pesanan (Contoh: ORD-123456 atau TW-2001).');
   };
 

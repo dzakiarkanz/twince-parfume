@@ -8,6 +8,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
+  const [notice, setNotice] = useState('');
 
   return (
     <main className="min-h-screen bg-stone-50 dark:bg-[radial-gradient(ellipse_at_top,_rgba(251,191,36,0.06),_transparent_50%),linear-gradient(180deg,_#09090b_0%,_#050505_100%)] text-stone-900 dark:text-stone-100 antialiased transition-colors duration-300">
@@ -56,7 +57,7 @@ export default function LoginPage() {
               <h2 className="font-serif text-3xl text-stone-900 dark:text-stone-100 font-light">Masuk ke akun Anda</h2>
             </div>
 
-            <form className="space-y-4" onSubmit={(event) => event.preventDefault()}>
+            <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); setNotice('Login member belum tersedia. Masih tahap demo.'); }}>
               <label className="block space-y-2">
                 <span className="text-xs uppercase tracking-[0.16em] font-semibold text-stone-700 dark:text-stone-300">Email</span>
                 <input
@@ -93,6 +94,8 @@ export default function LoginPage() {
                   Lupa password?
                 </a>
               </div>
+
+              {notice && <p role="status" className="text-sm text-amber-700 dark:text-amber-400">{notice}</p>}
 
               <div className="pt-2 space-y-3">
                 <button
