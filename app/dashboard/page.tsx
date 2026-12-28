@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState, useEffect } from 'react';
 import ThemeToggle from '../components/ThemeToggle';
+import { API_BASE_URL } from '../lib/api';
 
 type ProductSummary = {
   id: string;
@@ -44,7 +45,7 @@ export default function DashboardPage() {
   useEffect(() => {
     async function loadBackend() {
       try {
-        const res = await fetch('http://localhost:8080/api/products');
+        const res = await fetch(`${API_BASE_URL}/products`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {

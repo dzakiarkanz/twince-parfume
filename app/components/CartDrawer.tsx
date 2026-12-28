@@ -3,6 +3,7 @@
 import { useCart } from '../context/CartContext';
 import { useState } from 'react';
 import type { TrackedOrder } from './OrderTrackingModal';
+import { API_BASE_URL } from '../lib/api';
 
 const WA_NUMBER = '6282123354047';
 
@@ -75,56 +76,44 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
 
     const customerEmail = formData.email.trim() || 'guest@twince.id';
     const shippingAddress = `${formData.address.trim()}, ${formData.cityPostal.trim()}`;
-    const generatedRawId = Date.now().toString().slice(-6);
-    let resolvedOrderId = generatedRawId;
-
-    const checkoutPayload = {
-      items: cartItems.map(({ product, quantity }) => {
-        const parsedId = typeof product.id === 'string' && /^\d+$/.test(product.id) ? Number(product.id) : product.id;
-        return {
-          productId: parsedId,
-          quantity
-        };
-      }),
-      customerEmail,
-      shippingAddress,
-      customerName: formData.name.trim(),
-      customerPhone: formData.phone.trim(),
-      paymentMethod: checkoutMethod === 'instant' ? (paymentOption === 'qris' ? 'QRIS Instant' : paymentOption === 'bca' ? 'BCA Virtual Account' : 'Mandiri Virtual Account') : 'WhatsApp Concierge'
-    };
+    const paymentMethod = checkoutMethod === 'instant' ? (paymentOption === 'qris' ? 'QRIS Instant' : paymentOption === 'bca' ? 'BCA Virtual Account' : 'Mandiri Virtual Account') : 'WhatsApp Concierge';
+    // Backend belum punya kolom nama dan WhatsApp, jadi disimpan di catatan pesanan (maks 255 karakter)
+    const notes = [`Nama: ${formData.name.trim()}`, `WA: ${formData.phone.trim()}`, `Bayar: ${paymentMethod}`, formData.notes.trim()]
+      .filter(Boolean)
+      .join(' | ')
+      .slice(0, 255);
 
     try {
-      const backendBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
-      let orderResponse: Response | null = null;
-
+      let catalog: { id: string | number; slug?: string; name: string }[] | null = null;
       try {
-        orderResponse = await fetch(`${backendBase}/orders/checkout`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(checkoutPayload)
-        });
-      } catch (directErr) {
-        try {
-          orderResponse = await fetch('/api/orders', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(checkoutPayload)
-          });
-        } catch (proxyErr) {
-          // ignore error to allow seamless local order confirmation
-        }
+        const catalogResponse = await fetch(`${API_BASE_URL}/products`);
+        if (catalogResponse.ok) catalog = await catalogResponse.json();
+      } catch {
+        // server toko mati, ditangani di bawah
       }
 
-      if (orderResponse && orderResponse.ok) {
-        const orderPayload = (await orderResponse.json()) as {
-          success?: boolean;
-          orderId?: string | number;
-          id?: number;
-          message?: string;
-        };
-        if (orderPayload.orderId || orderPayload.id) {
-          resolvedOrderId = String(orderPayload.orderId || orderPayload.id);
+      let resolvedOrderId: string;
+      if (catalog) {
+        // Cocokkan lewat slug/nama supaya ID di database yang dipakai, bukan ID data lokal
+        const items = cartItems.map(({ product, quantity }) => {
+          const match = catalog!.find((p) => (product.slug && p.slug === product.slug) || p.name.toLowerCase() === product.name.toLowerCase());
+          if (!match) throw new Error(`${product.name} sudah tidak tersedia. Hapus dari keranjang lalu coba lagi.`);
+          return { productId: Number(match.id), quantity };
+        });
+        const orderResponse = await fetch(`${API_BASE_URL}/orders/checkout`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items, customerEmail, shippingAddress, notes })
+        });
+        if (!orderResponse.ok) {
+          const problem = (await orderResponse.json().catch(() => ({}))) as { message?: string };
+          throw new Error(problem.message || `Pesanan gagal dicatat (kode ${orderResponse.status}).`);
         }
+        resolvedOrderId = String(((await orderResponse.json()) as { id: number }).id);
+      } else if (checkoutMethod === 'whatsapp') {
+        resolvedOrderId = `WA-${Date.now().toString().slice(-6)}`;
+      } else {
+        throw new Error('Server toko sedang tidak bisa dihubungi, pesanan belum tercatat. Coba lagi, atau pilih WhatsApp Concierge.');
       }
 
       const formattedOrderId = `ORD-${resolvedOrderId}`;
@@ -140,10 +129,10 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
           price: product.price
         })),
         totalPrice,
-        paymentMethod: checkoutPayload.paymentMethod,
-        status: 'PROCESSING',
-        trackingNumber: `TW-EXP-${Math.floor(100000000 + Math.random() * 900000000)}`,
-        courier: 'JNE Express Reguler (Asuransi Penuh)',
+        paymentMethod,
+        status: 'PENDING',
+        trackingNumber: 'Belum ada nomor resi',
+        courier: 'Menunggu verifikasi pembayaran',
         createdAt: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
         shippingAddress
       };
@@ -448,6 +437,7 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
                   <input
                     type="text"
                     name="name"
+                    maxLength={60}
                     required
                     value={formData.name}
                     onChange={handleInputChange}
@@ -463,6 +453,7 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
                   <input
                     type="tel"
                     name="phone"
+                    maxLength={20}
                     required
                     value={formData.phone}
                     onChange={handleInputChange}
@@ -477,6 +468,7 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
                   </label>
                   <textarea
                     name="address"
+                    maxLength={170}
                     required
                     rows={2}
                     value={formData.address}
@@ -493,6 +485,7 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
                   <input
                     type="text"
                     name="cityPostal"
+                    maxLength={80}
                     required
                     value={formData.cityPostal}
                     onChange={handleInputChange}
@@ -551,6 +544,9 @@ export default function CartDrawer({ onOpenTracking }: CartDrawerProps) {
             {/* Instant Payment Details Voucher */}
             {checkoutMethod === 'instant' && (
               <div className="bg-stone-50 dark:bg-neutral-900/90 rounded-2xl p-5 border border-stone-200 dark:border-neutral-800 space-y-4 text-xs">
+                <p role="note" className="rounded-xl border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3 text-center font-semibold text-red-700 dark:text-red-300">
+                  Pembayaran ini masih simulasi. QRIS dan nomor VA di bawah hanya contoh, jangan ditransfer.
+                </p>
                 {paymentOption === 'qris' ? (
                   <div className="text-center space-y-3">
                     <span className="text-[11px] font-bold text-stone-800 dark:text-stone-200 block">

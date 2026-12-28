@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +24,7 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<List<Map<String, Object>>> getAllProducts() {
-        List<Map<String, Object>> result = productRepository.findAll().stream().map(p -> {
+        List<Map<String, Object>> result = productRepository.findAll(Sort.by("id")).stream().map(p -> {
             Integer stock = inventoryRepository.findByProductId(p.getId())
                     .map(inv -> inv.getStock())
                     .orElse(p.getStockQuantity() != null ? p.getStockQuantity() : 10);

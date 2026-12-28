@@ -84,7 +84,7 @@ public class OrderService {
                 int availableStock = inventory.getStock() == null ? 0 : inventory.getStock();
                 String productName = inventory.getProduct() != null ? inventory.getProduct().getName() : "ID " + productId;
                 throw new InsufficientStockException(
-                        "Insufficient stock for product '" + productName + "'. Requested: " + requestedQty + ", Available: " + availableStock);
+                        "Stok " + productName + " tidak cukup. Diminta " + requestedQty + ", tersisa " + availableStock + ".");
             }
 
             // Kurangi jumlah stok di entitas Inventory dan save
